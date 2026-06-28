@@ -58,6 +58,70 @@ static std::vector<uint8_t> EMPTY_VECTOR;
 
 uint32_t rgbPLEDValues[4];
 
+static int32_t getGpioLedPosition(Pin_t pin)
+{
+    const LEDOptions& ledOptions = Storage::getInstance().getLedOptions();
+    if (pin < ledOptions.gpioLedPositions_count)
+        return ledOptions.gpioLedPositions[pin];
+
+    return -1;
+}
+
+static uint32_t gpioMappingToGamepadMask(const GpioMappingInfo& mapping)
+{
+    switch (mapping.action) {
+        case GpioAction::BUTTON_PRESS_UP:
+        case GpioAction::DIGITAL_DIRECTION_UP:
+            return GAMEPAD_MASK_DU;
+        case GpioAction::BUTTON_PRESS_DOWN:
+        case GpioAction::DIGITAL_DIRECTION_DOWN:
+            return GAMEPAD_MASK_DD;
+        case GpioAction::BUTTON_PRESS_LEFT:
+        case GpioAction::DIGITAL_DIRECTION_LEFT:
+            return GAMEPAD_MASK_DL;
+        case GpioAction::BUTTON_PRESS_RIGHT:
+        case GpioAction::DIGITAL_DIRECTION_RIGHT:
+            return GAMEPAD_MASK_DR;
+        case GpioAction::BUTTON_PRESS_B1:  return GAMEPAD_MASK_B1;
+        case GpioAction::BUTTON_PRESS_B2:  return GAMEPAD_MASK_B2;
+        case GpioAction::BUTTON_PRESS_B3:  return GAMEPAD_MASK_B3;
+        case GpioAction::BUTTON_PRESS_B4:  return GAMEPAD_MASK_B4;
+        case GpioAction::BUTTON_PRESS_L1:  return GAMEPAD_MASK_L1;
+        case GpioAction::BUTTON_PRESS_R1:  return GAMEPAD_MASK_R1;
+        case GpioAction::BUTTON_PRESS_L2:  return GAMEPAD_MASK_L2;
+        case GpioAction::BUTTON_PRESS_R2:  return GAMEPAD_MASK_R2;
+        case GpioAction::BUTTON_PRESS_S1:  return GAMEPAD_MASK_S1;
+        case GpioAction::BUTTON_PRESS_S2:  return GAMEPAD_MASK_S2;
+        case GpioAction::BUTTON_PRESS_L3:  return GAMEPAD_MASK_L3;
+        case GpioAction::BUTTON_PRESS_R3:  return GAMEPAD_MASK_R3;
+        case GpioAction::BUTTON_PRESS_A1:  return GAMEPAD_MASK_A1;
+        case GpioAction::BUTTON_PRESS_A2:  return GAMEPAD_MASK_A2;
+        case GpioAction::BUTTON_PRESS_A3:  return GAMEPAD_MASK_A3;
+        case GpioAction::BUTTON_PRESS_A4:  return GAMEPAD_MASK_A4;
+        case GpioAction::BUTTON_PRESS_E1:  return GAMEPAD_MASK_E1;
+        case GpioAction::BUTTON_PRESS_E2:  return GAMEPAD_MASK_E2;
+        case GpioAction::BUTTON_PRESS_E3:  return GAMEPAD_MASK_E3;
+        case GpioAction::BUTTON_PRESS_E4:  return GAMEPAD_MASK_E4;
+        case GpioAction::BUTTON_PRESS_E5:  return GAMEPAD_MASK_E5;
+        case GpioAction::BUTTON_PRESS_E6:  return GAMEPAD_MASK_E6;
+        case GpioAction::BUTTON_PRESS_E7:  return GAMEPAD_MASK_E7;
+        case GpioAction::BUTTON_PRESS_E8:  return GAMEPAD_MASK_E8;
+        case GpioAction::BUTTON_PRESS_E9:  return GAMEPAD_MASK_E9;
+        case GpioAction::BUTTON_PRESS_E10: return GAMEPAD_MASK_E10;
+        case GpioAction::BUTTON_PRESS_E11: return GAMEPAD_MASK_E11;
+        case GpioAction::BUTTON_PRESS_E12: return GAMEPAD_MASK_E12;
+        case GpioAction::CUSTOM_BUTTON_COMBO:
+            return mapping.customButtonMask | (mapping.customDpadMask << 16);
+        default:
+            return 0;
+    }
+}
+
+static bool hasGpioLedPositions()
+{
+    return Storage::getInstance().getLedOptions().gpioLedPositions_count > 0;
+}
+
 // Move to Proto Enums
 typedef enum
 {
@@ -318,6 +382,24 @@ void NeoPicoLEDAddon::setup() {
 	remainderOfButtonLedsCount = (ledOptions.caseRGBCount) % (buttonLedCount);
 
     alLinkageStartIndex = ledOptions.caseRGBIndex;
+
+	// Rebuild the LED matrix when the active profile changes
+	EventManager::getInstance().registerEventHandler(GP_EVENT_PROFILE_CHANGE, GPEVENT_CALLBACK(this->handleProfileChange(event)));
+}
+
+void NeoPicoLEDAddon::rebuildLEDMatrix() {
+    const LEDOptions& ledOptions = Storage::getInstance().getLedOptions();
+
+    uint8_t buttonCount = setupButtonPositions();
+    vector<vector<Pixel>> pixels = createLEDLayout(static_cast<ButtonLayout>(ledOptions.ledLayout), ledOptions.ledsPerButton, buttonCount);
+    matrix.setup(pixels, ledOptions.ledsPerButton);
+    buttonLedCount = matrix.getLedCount();
+    as.SetMatrix(matrix);
+
+    if (buttonLedCount > 0) {
+        multipleOfButtonLedsCount = (ledOptions.caseRGBCount) / buttonLedCount;
+        remainderOfButtonLedsCount = (ledOptions.caseRGBCount) % buttonLedCount;
+    }
 }
 
 void NeoPicoLEDAddon::ambientLightCustom() {
@@ -508,6 +590,12 @@ void NeoPicoLEDAddon::process() {
     if (!isValidPin(ledOptions.dataPin) || !time_reached(this->nextRunTime))
         return;
 
+    // Apply a pending profile change before reading the matrix below
+    if (profileChanged) {
+        profileChanged = false;
+        rebuildLEDMatrix();
+    }
+
     // Get turbo options (turbo RGB led)
     const TurboOptions& turboOptions = Storage::getInstance().getAddonOptions().turboOptions;
     Gamepad * gamepad = Storage::getInstance().GetProcessedGamepad();
@@ -547,12 +635,14 @@ void NeoPicoLEDAddon::process() {
     }
 
     uint32_t buttonState = gamepad->state.dpad << 16 | gamepad->state.buttons;
+    uint32_t gpioState = Storage::getInstance().GetGamepad()->debouncedGpio;
     vector<Pixel> pressed;
     for (auto row : matrix.pixels)
     {
         for (auto pixel : row)
         {
-            if (buttonState & pixel.mask)
+            if ((pixel.gpioMask != 0 && (gpioState & pixel.gpioMask)) ||
+                (pixel.gpioMask == 0 && (buttonState & pixel.mask)))
                 pressed.push_back(pixel);
         }
     }
@@ -826,8 +916,38 @@ std::vector<std::vector<Pixel>> NeoPicoLEDAddon::generatedLEDWasdFBM(std::vector
     return pixels;
 }
 
+std::vector<std::vector<Pixel>> NeoPicoLEDAddon::generatedLEDGpioPins(uint8_t ledsPerPixel)
+{
+    std::vector<std::vector<Pixel>> pixels;
+    GpioMappingInfo* pinMappings = Storage::getInstance().getProfilePinMappings();
+
+    for (Pin_t pin = 0; pin < (Pin_t)NUM_BANK0_GPIOS; pin++)
+    {
+        int32_t ledPosition = getGpioLedPosition(pin);
+        if (ledPosition < 0)
+            continue;
+
+        uint32_t mask = gpioMappingToGamepadMask(pinMappings[pin]);
+        if (mask == 0)
+            continue;
+
+        std::vector<uint8_t> positions(ledsPerPixel);
+        for (int l = 0; l != ledsPerPixel; l++)
+            positions[l] = (ledPosition * ledsPerPixel) + l;
+
+        // Index by LED order position (matches the legacy layout path) so the
+        // chase/fade effects keyed on Pixel.index behave identically.
+        pixels.push_back({Pixel(ledPosition, mask, 1u << pin, positions)});
+    }
+
+    return pixels;
+}
+
 std::vector<std::vector<Pixel>> NeoPicoLEDAddon::createLEDLayout(ButtonLayout layout, uint8_t ledsPerPixel, uint8_t ledButtonCount)
 {
+    if (hasGpioLedPositions())
+        return generatedLEDGpioPins(ledsPerPixel);
+
     vector<vector<uint8_t>> positions(ledButtonCount);
     for (int i = 0; i != ledButtonCount; i++)
     {

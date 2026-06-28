@@ -10,9 +10,11 @@ struct Pixel {
   Pixel(int index, uint32_t mask = 0) : index(index), mask(mask) { }
   Pixel(int index, std::vector<uint8_t> positions) : index(index), positions(positions) { }
   Pixel(int index, uint32_t mask, std::vector<uint8_t> positions) : index(index), mask(mask), positions(positions) { }
+  Pixel(int index, uint32_t mask, uint32_t gpioMask, std::vector<uint8_t> positions) : index(index), mask(mask), gpioMask(gpioMask), positions(positions) { }
 
   int index;                      // The pixel index
   uint32_t mask;                  // Used to detect per-pixel lighting
+  uint32_t gpioMask {0};          // Used to detect per-pixel lighting for physical pin layouts
   std::vector<uint8_t> positions; // The actual LED indexes on the chain
 };
 
@@ -35,7 +37,9 @@ struct PixelMatrix {
         if (pixel.index == NO_PIXEL.index)
           continue;
         else
-          count += pixel.positions.size();
+          for (auto &position : pixel.positions)
+            if (position >= count)
+              count = position + 1;
 
     return count;
   }

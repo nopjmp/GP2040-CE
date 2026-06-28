@@ -13,7 +13,7 @@ export default {
 		'pwm-sub-header-text':
 			'Pour les LEDs PWM, définissez chaque LED sur une broche GPIO dédiée.',
 		'rgb-sub-header-text':
-			'Pour les LEDs RGB, les index doivent être placés après la dernière LED de bouton définie dans la section <1>Ordre des LED RGB des boutons</1> et probablement <3>commence à l\'index {{rgbLedStartIndex}}</3>.',
+			'Pour les LEDs RGB, les index doivent être placés après la dernière LED de bouton définie dans la section <1>Ordre des LED RGB des broches GPIO</1> et probablement <3>commence à l\'index {{rgbLedStartIndex}}</3>.',
 		'pled-type-label': 'Type de LED du joueur',
 		'pled-type-off': 'Éteint',
 		'pled-type-pwm': 'PWM',
@@ -34,13 +34,13 @@ export default {
 	'pled-pin-label': 'Broche GPIO de la LED du joueur #{{pin}}',
 	'pled-index-label': 'Index de la LED du joueur #{{index}}',
 	'rgb-order': {
-		'header-text': 'Ordre des LED boutons RGB',
+		'header-text': 'Ordre des LED RGB des broches GPIO',
 		'sub-header-text':
-			'Ici, vous pouvez définir quels boutons possèdent des LEDs RGB et dans quel ordre elles sont disposées depuis la carte contrôle. Cela est nécessaire pour certaines animations LED et la prise en charge des thèmes statiques.',
+			'Ici, vous pouvez définir quelles broches GPIO possèdent des LEDs RGB et dans quel ordre elles sont disposées depuis la carte contrôle. Cela est nécessaire pour certaines animations LED et la prise en charge des thèmes statiques.',
 		'sub-header1-text':
 			'Faites glisser et déposez les éléments de la liste pour attribuer et réorganiser les LED RGB.',
-		'available-header-text': 'Boutons disponibles',
-		'assigned-header-text': 'Boutons assignés',
+		'available-header-text': 'Broches GPIO disponibles',
+		'assigned-header-text': 'Broches GPIO assignées',
 	},
 	'turn-off-when-suspended': 'Éteindre lors de la mise en veille',
 };

@@ -13,7 +13,7 @@ export default {
 		'pwm-sub-header-text':
 			'Para LEDs PWM, asigne cada LED a un pin GPIO dedicado.',
 		'rgb-sub-header-text':
-			'Para LEDs RGB, los índices deben estar después del último botón LED definido en la sección <1>Orden de Botones LED RGB</1> y probablemente <3>comienza en el índice {{rgbLedStartIndex}}</3>.',
+			'Para LEDs RGB, los índices deben estar después del último botón LED definido en la sección <1>Orden de Pines GPIO LED RGB</1> y probablemente <3>comienza en el índice {{rgbLedStartIndex}}</3>.',
 		'pled-type-label': 'Tipo de LED de Jugador',
 		'pled-type-off': 'Apagado',
 		'pled-type-pwm': 'PWM',
@@ -34,13 +34,13 @@ export default {
 	'pled-pin-label': 'Pin GPIO PLED #{{pin}}',
 	'pled-index-label': 'Índice PLED #{{index}}',
 	'rgb-order': {
-		'header-text': 'Orden de Botones LED RGB',
+		'header-text': 'Orden de Pines GPIO LED RGB',
 		'sub-header-text':
-			'Aquí puede definir qué botones tienen LEDs RGB y en qué orden se ejecutan desde la placa de control. Esto es necesario para ciertas animaciones LED y soporte de temas estáticos.',
+			'Aquí puede definir qué pines GPIO tienen LEDs RGB y en qué orden se ejecutan desde la placa de control. Esto es necesario para ciertas animaciones LED y soporte de temas estáticos.',
 		'sub-header1-text':
 			'Arrastre y suelte elementos de la lista para asignar y reordenar los LEDs RGB.',
-		'available-header-text': 'Botones Disponibles',
-		'assigned-header-text': 'Botones Asignados',
+		'available-header-text': 'Pines GPIO Disponibles',
+		'assigned-header-text': 'Pines GPIO Asignados',
 	},
 	'turn-off-when-suspended': 'Apagar Cuando Suspendido',
 };

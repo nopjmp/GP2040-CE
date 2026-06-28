@@ -228,15 +228,18 @@ public:
     virtual void process();
     virtual void postprocess(bool sent) {}
     virtual void reinit() {}
-    virtual std::string name() { return NeoPicoLEDName; }    
-	void ambientLightLinkage(); 
-    
+    virtual std::string name() { return NeoPicoLEDName; }
+	void ambientLightLinkage();
+
 private:
+    void rebuildLEDMatrix();
+    void handleProfileChange(GPEvent* e) { profileChanged = true; }
     std::vector<uint8_t> * getLEDPositions(std::string button, std::vector<std::vector<uint8_t>> *positions);
     std::vector<std::vector<Pixel>> generatedLEDButtons(std::vector<std::vector<uint8_t>> *positions);
     std::vector<std::vector<Pixel>> generatedLEDStickless(std::vector<std::vector<uint8_t>> *positions);
     std::vector<std::vector<Pixel>> generatedLEDWasd(std::vector<std::vector<uint8_t>> *positions);
     std::vector<std::vector<Pixel>> generatedLEDWasdFBM(std::vector<std::vector<uint8_t>> *positions);
+    std::vector<std::vector<Pixel>> generatedLEDGpioPins(uint8_t ledsPerPixel);
     std::vector<std::vector<Pixel>> createLEDLayout(ButtonLayout layout, uint8_t ledsPerPixel, uint8_t ledButtonCount);
     uint8_t setupButtonPositions();
     GamepadHotkey animationHotkeys(Gamepad *gamepad);
@@ -244,6 +247,7 @@ private:
     void ambientLightCustom();
     const uint32_t intervalMS = 10;
     absolute_time_t nextRunTime;
+    volatile bool profileChanged = false; // set on Core0 profile change, consumed on Core1
     int ledCount;
     int buttonLedCount;
     PixelMatrix matrix;

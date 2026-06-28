@@ -16,10 +16,10 @@ import ColorPicker from '../Components/ColorPicker';
 import Section from '../Components/Section';
 import FormControl from '../Components/FormControl';
 import FormSelect from '../Components/FormSelect';
-import { getButtonLabels } from '../Data/Buttons';
 import LEDColors from '../Data/LEDColors';
 import { hexToInt } from '../Services/Utilities';
 import WebApi from '../Services/WebApi';
+import { GpioAction } from '@proto/enums';
 import { BUTTON_LAYOUTS } from '../Data/Buttons';
 
 const LED_FORMATS = [
@@ -63,6 +63,8 @@ const defaultValue = {
 	caseRGBIndex: -1,
 	caseRGBCount: 0,
 	ledButtonMap: {},
+	ledPinMap: {},
+	ledPinActions: {},
 };
 
 const schema = yup.object().shape({
@@ -152,33 +154,42 @@ const schema = yup.object().shape({
 		.label('Case RGB Count'),
 	caseRGBIndex: yup.number().label('Case RGB Index').min(-1).max(100),
 	ledButtonMap: yup.object(),
+	ledPinMap: yup.object(),
+	ledPinActions: yup.object(),
 });
 
-const createDataSource = (ledButtonMap, buttonLabelType, swapTpShareLabels) => {
+const createDataSource = (ledPinMap, ledPinActions, t) => {
 	let available = {};
 	let assigned = {};
 
-	Object.keys(ledButtonMap).forEach((p) => {
-		if (ledButtonMap[p] === null) available[p] = ledButtonMap[p];
-		else assigned[p] = ledButtonMap[p];
+	Object.keys(ledPinMap || {}).forEach((p) => {
+		if (ledPinMap[p] === null) available[p] = ledPinMap[p];
+		else assigned[p] = ledPinMap[p];
 	});
 
 	const dataSources = [
-		getLedButtons(buttonLabelType, available, true, swapTpShareLabels),
-		getLedButtons(buttonLabelType, assigned, true, swapTpShareLabels),
+		getLedPins(available, ledPinActions, t),
+		getLedPins(assigned, ledPinActions, t),
 	];
 
 	return dataSources;
 };
 
-const getLedButtons = (buttonLabels, map, excludeNulls, swapTpShareLabels) => {
-	const current_buttons = getButtonLabels(buttonLabels, swapTpShareLabels);
+const getLedPins = (map, ledPinActions, t) => {
 	return orderBy(
-		Object.keys(current_buttons)
-			.filter((p) => p !== 'label' && p !== 'value')
-			.filter((p) => (excludeNulls ? map[p] > -1 : true))
+		Object.keys(map)
+			.filter((p) => map[p] > -1)
 			.map((p) => {
-				return { id: p, label: current_buttons[p], value: map[p] };
+				const pinNumber = p.replace('pin', '');
+				const actionKey = GpioAction[ledPinActions?.[p]];
+				const actionLabel = actionKey
+					? t(`Proto:GpioAction.${actionKey}`)
+					: null;
+				return {
+					id: p,
+					label: `GPIO ${pinNumber}${actionLabel ? ` (${actionLabel})` : ''}`,
+					value: map[p],
+				};
 			}),
 		'value',
 	);
@@ -193,49 +204,53 @@ const createLedMap = (ledButtons, clear) => {
 };
 
 const FormContext = ({
-	buttonLabelType,
-	ledButtonMap,
-	swapTpShareLabels,
+	ledPinMap,
+	ledPinActions,
 	setDataSources,
 }) => {
 	const { setValues } = useFormikContext();
 	const { setLoading } = useContext(AppContext);
+	const { t } = useTranslation('');
+	const ledPinMapKey = JSON.stringify(ledPinMap || {});
+	const ledPinActionsKey = JSON.stringify(ledPinActions || {});
 
 	useEffect(() => {
 		async function fetchData() {
 			const data = await WebApi.getLedOptions(setLoading);
 			const dataSources = createDataSource(
-				data.ledButtonMap,
-				buttonLabelType,
-				swapTpShareLabels,
+				data.ledPinMap,
+				data.ledPinActions,
+				t,
 			);
 			setDataSources(dataSources);
-			setValues(data);
+			setValues({
+				...data,
+				ledPinMap: data.ledPinMap || {},
+				ledPinActions: data.ledPinActions || {},
+			});
 		}
 		fetchData();
 	}, []);
 
 	useEffect(() => {
 		const dataSources = createDataSource(
-			ledButtonMap,
-			buttonLabelType,
-			swapTpShareLabels,
+			ledPinMap,
+			ledPinActions,
+			t,
 		);
 		setDataSources(dataSources);
-	}, [buttonLabelType, swapTpShareLabels]);
+	}, [ledPinMapKey, ledPinActionsKey, t]);
 
 	return null;
 };
 
 export default function LEDConfigPage() {
-	const { buttonLabels, updateUsedPins } = useContext(AppContext);
+	const { updateUsedPins } = useContext(AppContext);
 	const [saveMessage, setSaveMessage] = useState('');
 	const [dataSources, setDataSources] = useState([[], []]);
 	const [colorPickerTarget, setColorPickerTarget] = useState(null);
 	const [showPicker, setShowPicker] = useState(false);
 	const [rgbLedStartIndex, setRgbLedStartIndex] = useState(0);
-
-	const { buttonLabelType, swapTpShareLabels } = buttonLabels;
 
 	const { t } = useTranslation('');
 
@@ -252,7 +267,7 @@ export default function LEDConfigPage() {
 	const ledOrderChanged = (setFieldValue, ledOrderArrays, ledsPerButton) => {
 		if (ledOrderArrays.length === 2) {
 			setRgbLedStartIndex(ledOrderArrays[1].length * (ledsPerButton || 0));
-			setFieldValue('ledButtonMap', {
+			setFieldValue('ledPinMap', {
 				...createLedMap(ledOrderArrays[0], true),
 				...createLedMap(ledOrderArrays[1], false),
 			});
@@ -272,8 +287,9 @@ export default function LEDConfigPage() {
 	};
 
 	const onSuccess = async (values) => {
+		const { ledPinActions, ...saveValues } = values;
 		const data = {
-			...values,
+			...saveValues,
 			pledColor: hexToInt(values.pledColor || '#000000'),
 		};
 
@@ -282,9 +298,9 @@ export default function LEDConfigPage() {
 
 		// Need to recreate the DraggableList data source after save
 		const dataSources = createDataSource(
-			data.ledButtonMap,
-			buttonLabelType,
-			swapTpShareLabels,
+			data.ledPinMap,
+			ledPinActions,
+			t,
 		);
 		setDataSources(dataSources);
 
@@ -432,7 +448,7 @@ export default function LEDConfigPage() {
 							{t('LedConfig:rgb-order.sub-header1-text')}
 						</p>
 						<DraggableListGroup
-							groupName="test"
+							groupName="led-pin-order"
 							titles={[
 								t('LedConfig:rgb-order.available-header-text'),
 								t('LedConfig:rgb-order.assigned-header-text'),
@@ -705,9 +721,8 @@ export default function LEDConfigPage() {
 					{saveMessage ? <span className="alert">{saveMessage}</span> : null}
 					<FormContext
 						{...{
-							buttonLabelType,
-							ledButtonMap: values.ledButtonMap,
-							swapTpShareLabels,
+							ledPinMap: values.ledPinMap,
+							ledPinActions: values.ledPinActions,
 							setDataSources,
 						}}
 					/>

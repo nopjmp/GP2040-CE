@@ -13,7 +13,7 @@ export default {
 		'pwm-sub-header-text':
 			'对于 PWM LEDs，请为每个 LED 分配一个专门的 GPIO 引脚。',
 		'rgb-sub-header-text':
-			'对于 RGB LEDs，其索引必须位于 <1>RGB LED 按键顺序</1> 部分定义的最后一个按键灯珠之后，通常 <3>从索引 {{rgbLedStartIndex}} 开始</3>。',
+			'对于 RGB LEDs，其索引必须位于 <1>RGB LED GPIO 引脚顺序</1> 部分定义的最后一个按键灯珠之后，通常 <3>从索引 {{rgbLedStartIndex}} 开始</3>。',
 		'pled-type-label': '玩家指示灯类型',
 		'pled-type-off': '关闭',
 		'pled-color-label': 'RGB PLED 颜色',
@@ -32,13 +32,13 @@ export default {
 	'pled-pin-label': 'PLED #{{pin}} GPIO 引脚',
 	'pled-index-label': 'PLED #{{index}} 索引',
 	'rgb-order': {
-		'header-text': 'RGB LED 按键顺序',
+		'header-text': 'RGB LED GPIO 引脚顺序',
 		'sub-header-text':
-			'在此处定义哪些按键配有 RGB LED，以及它们在控制板上的串联顺序。这对于某些 LED 动画效果和自定义静态主题的支持是必需的。',
+			'在此处定义哪些 GPIO 引脚配有 RGB LED，以及它们在控制板上的串联顺序。这对于某些 LED 动画效果和自定义静态主题的支持是必需的。',
 		'sub-header1-text':
 			'通过拖放列表项来分配并重新排列 RGB LED 的顺序。',
-		'available-header-text': '待分配按键',
-		'assigned-header-text': '已分配按键',
+		'available-header-text': '待分配 GPIO 引脚',
+		'assigned-header-text': '已分配 GPIO 引脚',
 	},
 	'turn-off-when-suspended': '设备挂起时关闭灯效',
 };

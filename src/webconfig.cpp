@@ -797,6 +797,64 @@ std::string getGamepadOptions()
     return serialize_json(doc);
 }
 
+static const char* getGpioActionLabel(GpioAction action)
+{
+    switch (action) {
+        case GpioAction::BUTTON_PRESS_UP:
+        case GpioAction::DIGITAL_DIRECTION_UP:    return "Up";
+        case GpioAction::BUTTON_PRESS_DOWN:
+        case GpioAction::DIGITAL_DIRECTION_DOWN:  return "Down";
+        case GpioAction::BUTTON_PRESS_LEFT:
+        case GpioAction::DIGITAL_DIRECTION_LEFT:  return "Left";
+        case GpioAction::BUTTON_PRESS_RIGHT:
+        case GpioAction::DIGITAL_DIRECTION_RIGHT: return "Right";
+        case GpioAction::BUTTON_PRESS_B1:         return "B1";
+        case GpioAction::BUTTON_PRESS_B2:         return "B2";
+        case GpioAction::BUTTON_PRESS_B3:         return "B3";
+        case GpioAction::BUTTON_PRESS_B4:         return "B4";
+        case GpioAction::BUTTON_PRESS_L1:         return "L1";
+        case GpioAction::BUTTON_PRESS_R1:         return "R1";
+        case GpioAction::BUTTON_PRESS_L2:         return "L2";
+        case GpioAction::BUTTON_PRESS_R2:         return "R2";
+        case GpioAction::BUTTON_PRESS_S1:         return "S1";
+        case GpioAction::BUTTON_PRESS_S2:         return "S2";
+        case GpioAction::BUTTON_PRESS_L3:         return "L3";
+        case GpioAction::BUTTON_PRESS_R3:         return "R3";
+        case GpioAction::BUTTON_PRESS_A1:         return "A1";
+        case GpioAction::BUTTON_PRESS_A2:         return "A2";
+        case GpioAction::BUTTON_PRESS_A3:         return "A3";
+        case GpioAction::BUTTON_PRESS_A4:         return "A4";
+        case GpioAction::BUTTON_PRESS_E1:         return "E1";
+        case GpioAction::BUTTON_PRESS_E2:         return "E2";
+        case GpioAction::BUTTON_PRESS_E3:         return "E3";
+        case GpioAction::BUTTON_PRESS_E4:         return "E4";
+        case GpioAction::BUTTON_PRESS_E5:         return "E5";
+        case GpioAction::BUTTON_PRESS_E6:         return "E6";
+        case GpioAction::BUTTON_PRESS_E7:         return "E7";
+        case GpioAction::BUTTON_PRESS_E8:         return "E8";
+        case GpioAction::BUTTON_PRESS_E9:         return "E9";
+        case GpioAction::BUTTON_PRESS_E10:        return "E10";
+        case GpioAction::BUTTON_PRESS_E11:        return "E11";
+        case GpioAction::BUTTON_PRESS_E12:        return "E12";
+        case GpioAction::CUSTOM_BUTTON_COMBO:     return "Custom";
+        default:                                  return nullptr;
+    }
+}
+
+static const char* getGpioPinName(uint8_t pin)
+{
+    static const char* gpioPinNames[NUM_BANK0_GPIOS] = {
+        "pin00", "pin01", "pin02", "pin03", "pin04",
+        "pin05", "pin06", "pin07", "pin08", "pin09",
+        "pin10", "pin11", "pin12", "pin13", "pin14",
+        "pin15", "pin16", "pin17", "pin18", "pin19",
+        "pin20", "pin21", "pin22", "pin23", "pin24",
+        "pin25", "pin26", "pin27", "pin28", "pin29",
+    };
+
+    return gpioPinNames[pin];
+}
+
 std::string setLedOptions()
 {
     DynamicJsonDocument doc = get_post_data();
@@ -836,6 +894,19 @@ std::string setLedOptions()
     readIndex(ledOptions.indexR3, "ledButtonMap", "R3");
     readIndex(ledOptions.indexA1, "ledButtonMap", "A1");
     readIndex(ledOptions.indexA2, "ledButtonMap", "A2");
+    if (doc["ledPinMap"].is<JsonObject>())
+    {
+        ledOptions.gpioLedPositions_count = NUM_BANK0_GPIOS;
+        for (uint8_t pin = 0; pin < NUM_BANK0_GPIOS; pin++)
+        {
+            const char* pinName = getGpioPinName(pin);
+            ledOptions.gpioLedPositions[pin] = -1;
+            if (hasValue(doc, "ledPinMap", pinName))
+            {
+                readDoc(ledOptions.gpioLedPositions[pin], doc, "ledPinMap", pinName);
+            }
+        }
+    }
     readDoc(ledOptions.pledType, doc, "pledType");
     docToPin(ledOptions.pledPin1, doc, "pledPin1");
     docToPin(ledOptions.pledPin2, doc, "pledPin2");
@@ -856,7 +927,7 @@ std::string setLedOptions()
 
 std::string getLedOptions()
 {
-    const size_t capacity = JSON_OBJECT_SIZE(500);
+    const size_t capacity = JSON_OBJECT_SIZE(700);
     DynamicJsonDocument doc(capacity);
     const LEDOptions& ledOptions = Storage::getInstance().getLedOptions();
     writeDoc(doc, "dataPin", cleanPin(ledOptions.dataPin));
@@ -896,6 +967,24 @@ std::string getLedOptions()
     writeIndex("ledButtonMap", "R3", ledOptions.indexR3);
     writeIndex("ledButtonMap", "A1", ledOptions.indexA1);
     writeIndex("ledButtonMap", "A2", ledOptions.indexA2);
+
+    // gpioLedPositions is populated by ledGpioPositionsMigration at config load,
+    // so just serialize the stored per-pin LED positions for the active profile.
+    GpioMappingInfo* gpioMappings = Storage::getInstance().getProfilePinMappings();
+    for (uint8_t pin = 0; pin < NUM_BANK0_GPIOS; pin++)
+    {
+        const char* actionLabel = getGpioActionLabel(gpioMappings[pin].action);
+        if (actionLabel == nullptr)
+            continue;
+
+        const char* pinName = getGpioPinName(pin);
+        writeDoc(doc, "ledPinActions", pinName, gpioMappings[pin].action);
+        int32_t ledIndex = pin < ledOptions.gpioLedPositions_count
+            ? ledOptions.gpioLedPositions[pin]
+            : -1;
+        writeIndex("ledPinMap", pinName, ledIndex);
+    }
+
     writeDoc(doc, "pledType", ledOptions.pledType);
     writeDoc(doc, "pledPin1", ledOptions.pledPin1);
     writeDoc(doc, "pledPin2", ledOptions.pledPin2);

@@ -13,7 +13,7 @@ export default {
 		'pwm-sub-header-text':
 			'Für PWM-LEDs, setzen Sie jede LED auf einen dedizierten GPIO Pin.',
 		'rgb-sub-header-text':
-			'Für RGB-LEDs müssen die Indizes nach der zuletzt definierten LED-Taste liegen.<1>RGB LED Tasten Reihenfolge</1> Sektion und wahrscheinlich <3>beginnt bei Index {{rgbLedStartIndex}}</3>.',
+			'Für RGB-LEDs müssen die Indizes nach der zuletzt definierten LED-Taste liegen.<1>RGB LED GPIO Pin Reihenfolge</1> Sektion und wahrscheinlich <3>beginnt bei Index {{rgbLedStartIndex}}</3>.',
 		'pled-type-label': 'Spieler LED Typ',
 		'pled-type-off': 'Aus',
 		'pled-type-pwm': 'PWM',
@@ -23,13 +23,13 @@ export default {
 	'pled-pin-label': 'SLED #{{pin}} GPIO Pin',
 	'pled-index-label': 'SLED #{{index}} Index',
 	'rgb-order': {
-		'header-text': 'RGB LED Tasten Reihenfolge',
+		'header-text': 'RGB LED GPIO Pin Reihenfolge',
 		'sub-header-text':
-			'Hier können Sie festlegen, welche Tasten RGB-LEDs haben und in welcher Reihenfolge sie vom Steuerungsboard aus gesteuert werden. Dies ist für bestimmte LED-Animationen und die Unterstützung statischer Themen erforderlich.',
+			'Hier können Sie festlegen, welche GPIO Pins RGB-LEDs haben und in welcher Reihenfolge sie vom Steuerungsboard aus gesteuert werden. Dies ist für bestimmte LED-Animationen und die Unterstützung statischer Themen erforderlich.',
 		'sub-header1-text':
 			'Ziehen Sie die Listenelemente per Drag-and-Drop, um die RGB-LEDs zuzuweisen und neu anzuordnen.',
-		'available-header-text': 'Verfügbare Tasten',
-		'assigned-header-text': 'Zugeordnete Tasten',
+		'available-header-text': 'Verfügbare GPIO Pins',
+		'assigned-header-text': 'Zugeordnete GPIO Pins',
 	},
 	'turn-off-when-suspended': 'Ausschalten im Ruhezustand',
 };

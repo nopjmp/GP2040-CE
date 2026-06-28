@@ -1813,6 +1813,67 @@ void migrateMacroPinsToGpio(Config& config) {
     }
 }
 
+// Mirrors webconfig.cpp getLegacyLedIndexForAction: maps a GPIO action to the
+// legacy per-action LED order index, or -1 if the action has no LED slot.
+static int32_t legacyLedIndexForAction(const LEDOptions& ledOptions, GpioAction action)
+{
+    switch (action) {
+        case GpioAction::BUTTON_PRESS_UP:
+        case GpioAction::DIGITAL_DIRECTION_UP:    return ledOptions.indexUp;
+        case GpioAction::BUTTON_PRESS_DOWN:
+        case GpioAction::DIGITAL_DIRECTION_DOWN:  return ledOptions.indexDown;
+        case GpioAction::BUTTON_PRESS_LEFT:
+        case GpioAction::DIGITAL_DIRECTION_LEFT:  return ledOptions.indexLeft;
+        case GpioAction::BUTTON_PRESS_RIGHT:
+        case GpioAction::DIGITAL_DIRECTION_RIGHT: return ledOptions.indexRight;
+        case GpioAction::BUTTON_PRESS_B1:         return ledOptions.indexB1;
+        case GpioAction::BUTTON_PRESS_B2:         return ledOptions.indexB2;
+        case GpioAction::BUTTON_PRESS_B3:         return ledOptions.indexB3;
+        case GpioAction::BUTTON_PRESS_B4:         return ledOptions.indexB4;
+        case GpioAction::BUTTON_PRESS_L1:         return ledOptions.indexL1;
+        case GpioAction::BUTTON_PRESS_R1:         return ledOptions.indexR1;
+        case GpioAction::BUTTON_PRESS_L2:         return ledOptions.indexL2;
+        case GpioAction::BUTTON_PRESS_R2:         return ledOptions.indexR2;
+        case GpioAction::BUTTON_PRESS_S1:         return ledOptions.indexS1;
+        case GpioAction::BUTTON_PRESS_S2:         return ledOptions.indexS2;
+        case GpioAction::BUTTON_PRESS_L3:         return ledOptions.indexL3;
+        case GpioAction::BUTTON_PRESS_R3:         return ledOptions.indexR3;
+        case GpioAction::BUTTON_PRESS_A1:         return ledOptions.indexA1;
+        case GpioAction::BUTTON_PRESS_A2:         return ledOptions.indexA2;
+        default:                                  return -1;
+    }
+}
+
+// Derive per-GPIO-pin LED order indexes (gpioLedPositions) from the legacy
+// per-action indexes and the board's pin->action mapping, so existing boards
+// adopt the GPIO LED model with identical behavior. Mirrors the web migration
+// in webconfig.cpp getLedOptions: the first pin (by number) to claim a legacy
+// index wins, later pins sharing that action get -1. Guarded by
+// gpioLedPositions_count == 0 so it never overwrites a user-saved configuration.
+void ledGpioPositionsMigration(Config& config)
+{
+    LEDOptions& ledOptions = config.ledOptions;
+    if (ledOptions.gpioLedPositions_count != 0)
+        return;
+
+    // LED order indexes address frame[100]; anything outside that is unusable.
+    const int32_t LED_INDEX_LIMIT = 100;
+    bool claimedLedIndexes[LED_INDEX_LIMIT] = { false };
+
+    for (uint8_t pin = 0; pin < NUM_BANK0_GPIOS; pin++)
+        ledOptions.gpioLedPositions[pin] = -1;
+
+    for (uint8_t pin = 0; pin < config.gpioMappings.pins_count && pin < NUM_BANK0_GPIOS; pin++) {
+        int32_t ledIndex = legacyLedIndexForAction(ledOptions, config.gpioMappings.pins[pin].action);
+        if (ledIndex >= 0 && ledIndex < LED_INDEX_LIMIT && !claimedLedIndexes[ledIndex]) {
+            claimedLedIndexes[ledIndex] = true;
+            ledOptions.gpioLedPositions[pin] = ledIndex;
+        }
+    }
+
+    ledOptions.gpioLedPositions_count = NUM_BANK0_GPIOS;
+}
+
 // populate existing configurations' buttonsMask and auxMask to mirror behavior
 // from the behavior before this code merged. totally new configs get their
 // board defaults via initUnsetPropertiesWithDefaults
@@ -1972,6 +2033,9 @@ void ConfigUtils::load(Config& config)
     migrateMacroPinsToGpio(config);
     // Migrate old JS slider add-on to core
     migrateJSliderToCore(config);
+    // Derive per-GPIO-pin LED positions from legacy per-action LED indexes
+    // (runs after the GpioMappings are settled; no-ops once configured)
+    ledGpioPositionsMigration(config);
 
     // Update boardVersion, in case we migrated from an older version
     strncpy(config.boardVersion, GP2040VERSION, sizeof(config.boardVersion));

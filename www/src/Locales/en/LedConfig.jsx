@@ -13,7 +13,7 @@ export default {
 		'pwm-sub-header-text':
 			'For PWM LEDs, set each LED to a dedicated GPIO pin.',
 		'rgb-sub-header-text':
-			'For RGB LEDs, the indexes must be after the last LED button defined in <1>RGB LED Button Order</1> section and likely <3>starts at index {{rgbLedStartIndex}}</3>.',
+			'For RGB LEDs, the indexes must be after the last LED button defined in <1>RGB LED GPIO Pin Order</1> section and likely <3>starts at index {{rgbLedStartIndex}}</3>.',
 		'pled-type-label': 'Player LED Type',
 		'pled-type-off': 'Off',
 		'pled-type-pwm': 'PWM',
@@ -34,13 +34,13 @@ export default {
 	'pled-pin-label': 'PLED #{{pin}} GPIO Pin',
 	'pled-index-label': 'PLED #{{index}} Index',
 	'rgb-order': {
-		'header-text': 'RGB LED Button Order',
+		'header-text': 'RGB LED GPIO Pin Order',
 		'sub-header-text':
-			'Here you can define which buttons have RGB LEDs and in what order they run from the control board. This is required for certain LED animations and static theme support.',
+			'Here you can define which GPIO pins have RGB LEDs and in what order they run from the control board. This is required for certain LED animations and static theme support.',
 		'sub-header1-text':
 			'Drag and drop list items to assign and reorder the RGB LEDs.',
-		'available-header-text': 'Available Buttons',
-		'assigned-header-text': 'Assigned Buttons',
+		'available-header-text': 'Available GPIO Pins',
+		'assigned-header-text': 'Assigned GPIO Pins',
 	},
 	'turn-off-when-suspended': 'Turn Off When Suspended',
 };

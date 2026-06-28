@@ -13,7 +13,7 @@ export default {
 		'pwm-sub-header-text':
 			'Parlaklık Adımları',
 		'rgb-sub-header-text':
-			'RGB LEDler için, indeksler <1>RGB LED Düğme Sırası</1> bölümünde tanımlanan son LED düğmesinden sonra olmalı ve büyük olasılıkla <3>{{rgbLedStartIndex}} indeksinden başlamalıdır.</3>',
+			'RGB LEDler için, indeksler <1>RGB LED GPIO Pin Sırası</1> bölümünde tanımlanan son LED düğmesinden sonra olmalı ve büyük olasılıkla <3>{{rgbLedStartIndex}} indeksinden başlamalıdır.</3>',
 		'pled-type-label': 'Oyuncu LED Tipi',
 		'pled-type-off': 'Kapalı',
 		'pled-type-pwm': 'PWM',
@@ -34,13 +34,13 @@ export default {
 	'pled-pin-label': 'PLED #{{pin}} GPIO Pin',
 	'pled-index-label': 'PLED #{{index}} Index',
 	'rgb-order': {
-		'header-text': 'RGB LED Buton Sıralaması',
+		'header-text': 'RGB LED GPIO Pin Sıralaması',
 		'sub-header-text':
-			'Burada, hangi düğmelerin RGB LEDlere sahip olacağını ve kontrol panelinden hangi sırayla çalışacaklarını belirleyebilirsiniz. Bu, belirli LED animasyonları ve statik tema desteği için gereklidir.',
+			'Burada, hangi GPIO Pinlerin RGB LEDlere sahip olacağını ve kontrol panelinden hangi sırayla çalışacaklarını belirleyebilirsiniz. Bu, belirli LED animasyonları ve statik tema desteği için gereklidir.',
 		'sub-header1-text':
 			'RGB LEDleri atamak ve yeniden sıralamak için liste öğelerini sürükleyip bırakın.',
-		'available-header-text': 'Mevcut Düğmeler',
-		'assigned-header-text': 'Atanmış Düğmeler',
+		'available-header-text': 'Mevcut GPIO Pinler',
+		'assigned-header-text': 'Atanmış GPIO Pinler',
 	},
 	'turn-off-when-suspended': 'Askıya Alındığında Kapat',
 };
